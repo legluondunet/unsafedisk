@@ -5787,8 +5787,19 @@ pub fn reconstruct_verified_102_in_memory(loader_input:&[u8],icd_input:&[u8])->R
         _=>return Err(format!("unsupported protected ICD SHA-256: {incoming_sha}")),
     };
     let loader_len=if retail{LOADER_LEN}else{344_925};
-    let loader_sha=if retail{LOADER_SHA}else{FRENCH_LOADER_SHA};
-    if loader_input.len()!=loader_len || sha256(loader_input)!=loader_sha{
+    // Europe English 1.02 reissue C_SKIES_102: separately inventoried
+    // owner media, exact same protected ICD as the known retail source.
+    // Permit only the complete known loader digest for that ICD. All
+    // existing intermediate and final output checks remain mandatory.
+    const EUROPE_102_CD_LOADER_SHA:&str=
+        "f92e09e9c907d65a7da3df4e10243571d77eadb7bd3360f26577be12c8b7de5b";
+    let loader_sha=sha256(loader_input);
+    let known_loader=if retail{
+        loader_sha==LOADER_SHA || loader_sha==EUROPE_102_CD_LOADER_SHA
+    }else{
+        loader_sha==FRENCH_LOADER_SHA
+    };
+    if loader_input.len()!=loader_len || !known_loader{
         return Err("unsupported protected 1.02 loader size or SHA-256".into());
     }
     let ciphertext=icd_input.to_vec();
